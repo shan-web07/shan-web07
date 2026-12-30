@@ -1,5 +1,6 @@
 import base64
 import os
+import random
 import sys
 import urllib.request
 
@@ -8,10 +9,11 @@ GITHUB_AVATAR_URL = f"https://github.com/{USERNAME}.png"
 LOCAL_CANDIDATES = ("pfp.png", "pfp.jpg", "pfp.jpeg", "pfp.webp")
 OUTPUT_FILE = "avatar.svg"
 
-GRID_SIZE = 8
+GRID_SIZE = 48        # 48x48 = 2,304 pieces (drop to 32 or 36 if file feels heavy)
 SVG_SIZE = 240
 TILE_SIZE = SVG_SIZE / GRID_SIZE
-CYCLE_SECONDS = 6.0
+TILE_DURATION = 0.45
+MAX_START_DELAY = 2.8
 
 
 def detect_mime(data: bytes, fallback: str = "image/png") -> str:
@@ -27,7 +29,6 @@ def detect_mime(data: bytes, fallback: str = "image/png") -> str:
 
 
 def load_avatar_bytes() -> tuple[bytes, str]:
-    # 1. Prefer an explicit local profile picture in the repo root
     for candidate in LOCAL_CANDIDATES:
         if os.path.isfile(candidate) and os.path.getsize(candidate) > 0:
             with open(candidate, "rb") as f:
@@ -36,7 +37,6 @@ def load_avatar_bytes() -> tuple[bytes, str]:
             print(f"Using local image: {candidate} ({len(data)} bytes, {mime})")
             return data, mime
 
-    # 2. Try downloading from GitHub
     req = urllib.request.Request(
         GITHUB_AVATAR_URL,
         headers={
@@ -64,23 +64,28 @@ def load_avatar_bytes() -> tuple[bytes, str]:
 
 def build_svg(data_uri: str) -> str:
     inner_size = SVG_SIZE - 12
-    rects = []
+    rng = random.Random(42)  # Deterministic scatter so rebuilds stay consistent
+    center = (GRID_SIZE - 1) / 2.0
+    max_dist = ((center ** 2) + (center ** 2)) ** 0.5
 
+    rects = []
     for row in range(GRID_SIZE):
         for col in range(GRID_SIZE):
             x = col * TILE_SIZE
             y = row * TILE_SIZE
-            parity = (row + col) % 2
-            begin = round((row + col) * 0.11 + parity * 0.18, 2)
-            # SMIL opacity animation works reliably in static SVG <img> viewers
+            dist = (((row - center) ** 2) + ((col - center) ** 2)) ** 0.5 / max_dist
+            jitter = rng.uniform(-0.25, 0.25)
+            begin = max(0.0, round(dist * MAX_START_DELAY + jitter, 3))
+
+            # Slight overlap (+0.35px) prevents hairline seams between micro-tiles
             rects.append(
-                f'      <rect x="{x:.2f}" y="{y:.2f}" '
-                f'width="{TILE_SIZE + 0.6:.2f}" height="{TILE_SIZE + 0.6:.2f}" '
-                f'fill="#ffffff" opacity="0">'
-                f'<animate attributeName="opacity" '
-                f'values="0;1;1;0;0" keyTimes="0;0.15;0.65;0.82;1" '
-                f'dur="{CYCLE_SECONDS}s" begin="{begin}s" repeatCount="indefinite" />'
-                f'</rect>'
+                f'<rect x="{x:.2f}" y="{y:.2f}" '
+                f'width="{TILE_SIZE + 0.35:.2f}" height="{TILE_SIZE + 0.35:.2f}" '
+                f'fill="#fff" opacity="0">'
+                f'<animate attributeName="opacity" from="0" to="1" '
+                f'begin="{begin}s" dur="{TILE_DURATION}s" '
+                f'repeatCount="1" fill="freeze" />'
+                f"</rect>"
             )
 
     mask_tiles = "\n".join(rects)
@@ -97,8 +102,8 @@ def build_svg(data_uri: str) -> str:
       <rect x="6" y="6" width="{inner_size}" height="{inner_size}" rx="20" ry="20" />
     </clipPath>
 
-    <mask id="checkerMask" maskUnits="userSpaceOnUse" x="0" y="0" width="{SVG_SIZE}" height="{SVG_SIZE}">
-      <rect x="0" y="0" width="{SVG_SIZE}" height="{SVG_SIZE}" fill="#000000" />
+    <mask id="mosaicMask" maskUnits="userSpaceOnUse" x="0" y="0" width="{SVG_SIZE}" height="{SVG_SIZE}">
+      <rect x="0" y="0" width="{SVG_SIZE}" height="{SVG_SIZE}" fill="#000" />
 {mask_tiles}
     </mask>
   </defs>
@@ -106,7 +111,7 @@ def build_svg(data_uri: str) -> str:
   <rect x="6" y="6" width="{inner_size}" height="{inner_size}" rx="20" ry="20" fill="#0A192F" />
 
   <g clip-path="url(#avatarClip)">
-    <image href="{data_uri}" x="6" y="6" width="{inner_size}" height="{inner_size}" preserveAspectRatio="xMidYMid slice" mask="url(#checkerMask)" />
+    <image href="{data_uri}" x="6" y="6" width="{inner_size}" height="{inner_size}" preserveAspectRatio="xMidYMid slice" mask="url(#mosaicMask)" />
   </g>
 
   <rect x="4" y="4" width="{SVG_SIZE - 8}" height="{SVG_SIZE - 8}" rx="22" ry="22" fill="none" stroke="url(#cyanRing)" stroke-width="4" />
@@ -128,7 +133,7 @@ def main() -> None:
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
         f.write(svg)
 
-    print(f"Generated {OUTPUT_FILE} ({len(svg)} bytes)")
+    print(f"Generated {OUTPUT_FILE} ({len(svg)} bytes, {GRID_SIZE * GRID_SIZE} pieces)")
 
 
 if __name__ == "__main__":
