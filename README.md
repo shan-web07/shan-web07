@@ -7,7 +7,7 @@
 
 <!-- 2. Checkered Reveal Profile Picture -->
 <div align="center">
-  <img src="./avatar.svg" width="220" height="220" alt="img"/>
+  <img src="https://github.com/shan-web07.png" width="220" height="220" alt="img"/>
 </div>
 
 <br/>
