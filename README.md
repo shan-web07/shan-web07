@@ -1,6 +1,6 @@
-<!-- 1. Compact Header Banner -->
+<!-- 1. Cryptic Header Backdrop (No Title Text) -->
 <div align="center">
-  <img src="https://capsule-render.vercel.app/api?type=rect&color=0:071324,60:0A192F,100:0E4D64&height=92&section=header&text=SHANTANU%20GIRI&fontSize=26&fontColor=7FDBFF&animation=fadeIn&fontAlignY=44&desc=%2F%2F%20IIT%20JODHPUR%20%C2%B7%20B.TECH%20SEM%2001&descAlignY=74&descSize=12" width="100%" alt="Header Banner"/>
+  <img src="https://capsule-render.vercel.app/api?type=rect&color=0:040B14,50:0A192F,100:0E4D64&height=68&section=header&desc=0x7368616E%20%C2%B7%2001001001%2001001001%2001010100%20%C2%B7%20%2F%2F%20SEM_01&descAlignY=56&descSize=13" width="100%" alt="Cryptic Header Backdrop"/>
 </div>
 
 <!-- 2. Secondary Checkered Reveal Avatar + 3. Cryptic Typing Line -->
