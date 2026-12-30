@@ -9,11 +9,11 @@ GITHUB_AVATAR_URL = f"https://github.com/{USERNAME}.png"
 LOCAL_CANDIDATES = ("pfp.png", "pfp.jpg", "pfp.jpeg", "pfp.webp")
 OUTPUT_FILE = "avatar.svg"
 
-GRID_SIZE = 48        # 48x48 = 2,304 pieces (drop to 32 or 36 if file feels heavy)
-SVG_SIZE = 240
+GRID_SIZE = 48        # 48x48 = 2,304 micro-tiles
+SVG_SIZE = 140
 TILE_SIZE = SVG_SIZE / GRID_SIZE
-TILE_DURATION = 0.45
-MAX_START_DELAY = 2.8
+TILE_DURATION = 0.35
+MAX_START_DELAY = 2.4
 
 
 def detect_mime(data: bytes, fallback: str = "image/png") -> str:
@@ -63,28 +63,26 @@ def load_avatar_bytes() -> tuple[bytes, str]:
 
 
 def build_svg(data_uri: str) -> str:
-    inner_size = SVG_SIZE - 12
-    rng = random.Random(42)  # Deterministic scatter so rebuilds stay consistent
+    pad = 8
+    inner = SVG_SIZE - pad * 2
+    rng = random.Random(42)
     center = (GRID_SIZE - 1) / 2.0
     max_dist = ((center ** 2) + (center ** 2)) ** 0.5
 
     rects = []
     for row in range(GRID_SIZE):
         for col in range(GRID_SIZE):
-            x = col * TILE_SIZE
-            y = row * TILE_SIZE
+            x = pad + col * (inner / GRID_SIZE)
+            y = pad + row * (inner / GRID_SIZE)
+            w = inner / GRID_SIZE + 0.35
+            h = inner / GRID_SIZE + 0.35
             dist = (((row - center) ** 2) + ((col - center) ** 2)) ** 0.5 / max_dist
-            jitter = rng.uniform(-0.25, 0.25)
-            begin = max(0.0, round(dist * MAX_START_DELAY + jitter, 3))
-
-            # Slight overlap (+0.35px) prevents hairline seams between micro-tiles
+            begin = max(0.0, round(dist * MAX_START_DELAY + rng.uniform(-0.2, 0.2), 3))
             rects.append(
-                f'<rect x="{x:.2f}" y="{y:.2f}" '
-                f'width="{TILE_SIZE + 0.35:.2f}" height="{TILE_SIZE + 0.35:.2f}" '
+                f'<rect x="{x:.2f}" y="{y:.2f}" width="{w:.2f}" height="{h:.2f}" '
                 f'fill="#fff" opacity="0">'
                 f'<animate attributeName="opacity" from="0" to="1" '
-                f'begin="{begin}s" dur="{TILE_DURATION}s" '
-                f'repeatCount="1" fill="freeze" />'
+                f'begin="{begin}s" dur="{TILE_DURATION}s" repeatCount="1" fill="freeze" />'
                 f"</rect>"
             )
 
@@ -92,29 +90,23 @@ def build_svg(data_uri: str) -> str:
 
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{SVG_SIZE}" height="{SVG_SIZE}" viewBox="0 0 {SVG_SIZE} {SVG_SIZE}">
   <defs>
-    <linearGradient id="cyanRing" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0A192F" />
-      <stop offset="50%" stop-color="#00B4D8" />
-      <stop offset="100%" stop-color="#00D4FF" />
-    </linearGradient>
-
-    <clipPath id="avatarClip">
-      <rect x="6" y="6" width="{inner_size}" height="{inner_size}" rx="20" ry="20" />
+    <clipPath id="clip">
+      <rect x="{pad}" y="{pad}" width="{inner}" height="{inner}" rx="6" ry="6" />
     </clipPath>
-
     <mask id="mosaicMask" maskUnits="userSpaceOnUse" x="0" y="0" width="{SVG_SIZE}" height="{SVG_SIZE}">
       <rect x="0" y="0" width="{SVG_SIZE}" height="{SVG_SIZE}" fill="#000" />
 {mask_tiles}
     </mask>
   </defs>
 
-  <rect x="6" y="6" width="{inner_size}" height="{inner_size}" rx="20" ry="20" fill="#0A192F" />
+  <rect x="1" y="1" width="{SVG_SIZE - 2}" height="{SVG_SIZE - 2}" rx="8" ry="8" fill="#0A192F" stroke="#0E4D64" stroke-width="1" />
 
-  <g clip-path="url(#avatarClip)">
-    <image href="{data_uri}" x="6" y="6" width="{inner_size}" height="{inner_size}" preserveAspectRatio="xMidYMid slice" mask="url(#mosaicMask)" />
+  <g clip-path="url(#clip)">
+    <image href="{data_uri}" x="{pad}" y="{pad}" width="{inner}" height="{inner}" preserveAspectRatio="xMidYMid slice" mask="url(#mosaicMask)" />
   </g>
 
-  <rect x="4" y="4" width="{SVG_SIZE - 8}" height="{SVG_SIZE - 8}" rx="22" ry="22" fill="none" stroke="url(#cyanRing)" stroke-width="4" />
+  <!-- Subtle corner brackets -->
+  <path d="M2 18 V2 H18 M122 2 H138 V18 M138 122 V138 H122 M18 138 H2 V122" fill="none" stroke="#00D4FF" stroke-width="1.5" opacity="0.8" />
 </svg>
 '''
 
@@ -126,14 +118,11 @@ def main() -> None:
         print(f"ERROR: {exc}", file=sys.stderr)
         sys.exit(1)
 
-    b64 = base64.b64encode(data).decode("ascii")
-    data_uri = f"data:{mime};base64,{b64}"
+    data_uri = f"data:{mime};base64,{base64.b64encode(data).decode('ascii')}"
     svg = build_svg(data_uri)
-
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
         f.write(svg)
-
-    print(f"Generated {OUTPUT_FILE} ({len(svg)} bytes, {GRID_SIZE * GRID_SIZE} pieces)")
+    print(f"Generated {OUTPUT_FILE} ({len(svg)} bytes)")
 
 
 if __name__ == "__main__":
