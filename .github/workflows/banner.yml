@@ -1,0 +1,41 @@
+name: Generate Banner SVG
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "generate_banner.py"
+      - "binary1.jpg"
+      - "binary1.jpeg"
+      - "binary1.png"
+      - "binary1.webp"
+
+permissions:
+  contents: write
+
+jobs:
+  build-banner:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate banner.svg
+        run: python generate_banner.py
+
+      - name: Commit and push banner.svg
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add banner.svg
+          if git diff --cached --quiet; then
+            echo "No changes to banner.svg"
+          else
+            git commit -m "Update banner.svg"
+            git push
+          fi
