@@ -1,13 +1,13 @@
 <!-- 1. Animated Header Banner -->
 <div align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:0A192F,50:0E4D64,100:00D4FF&height=200&section=header&text=Shantanu%20Giri&fontSize=55&fontColor=E6F1FF&animation=fadeIn&fontAlignY=38&desc=B.Tech%20%7C%20IIT%20Jodhpur&descAlignY=60&descSize=22" width="100%" alt="Header Banner"/>
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:0A192F,50:0E4D64,100:00D4FF&height=200&section=header&text=Shantanu%20Giri&fontSize=48&fontColor=E6F1FF&animation=fadeIn&fontAlignY=38&desc=B.Tech%20%7C%20IIT%20Jodhpur&descAlignY=60&descSize=22" width="100%" alt="Header Banner"/>
 </div>
 
 <br/>
 
 <!-- 2. Checkered Reveal Profile Picture -->
 <div align="center">
-  <img src="./avatar.svg" width="220" height="220" alt="img"/>
+  <img src="./avatar.svg" width="220" height="220" alt="Shantanu Giri animated profile picture"/>
 </div>
 
 <br/>
@@ -19,7 +19,7 @@
 
 <br/>
 
-<!-- 4. About Me (Python Code Block) -->
+<!-- 4. About Me -->
 ## 👨‍💻 About Me
 
 ```python
