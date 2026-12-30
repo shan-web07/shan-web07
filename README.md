@@ -1,6 +1,6 @@
-<!-- 1. Cryptic Header Backdrop (No Title Text) -->
+<!-- 1. Titleless Binary-World Backdrop -->
 <div align="center">
-  <img src="https://capsule-render.vercel.app/api?type=rect&color=0:040B14,50:0A192F,100:0E4D64&height=68&section=header&desc=0x7368616E%20%C2%B7%2001001001%2001001001%2001010100%20%C2%B7%20%2F%2F%20SEM_01&descAlignY=56&descSize=13" width="100%" alt="Cryptic Header Backdrop"/>
+  <img src="./banner.svg" width="100%" alt="Binary world backdrop"/>
 </div>
 
 <!-- 2. Secondary Checkered Reveal Avatar + 3. Cryptic Typing Line -->
